@@ -1,79 +1,84 @@
 # Decryptor
 Decrypt Pecrypt
-
 # pCrypt Decryptor
 
-**By: .k.iv. | Ezio**
+**By: .k.iv. | izd9**
 
-أداة بتفك تشفير ملفات `.pcrypt` الخاصة بسيرفرات MTA (Multi Theft Auto).
-بتشتغل بـ `XTEA 32 rounds` بنفس طريقة `teaDecode` اللي في MTA، والمفتاح
-هو أول 16 بايت من مفتاح الماب. بتطلع الملفات الأصلية (`.dff` / `.txd` / `.col`)
-جاهزة للاستخدام.
+A tool that decrypts `.pcrypt` files used by MTA (Multi Theft Auto) servers.
+It uses `XTEA with 32 rounds`, matching MTA's `teaDecode` implementation, where
+the key is the first 16 bytes of the map key. Output is the original decrypted
+files (`.dff` / `.txd` / `.col`), ready to use.
 
-الأداة بتفك الملفات اللي **جوه فولدرها بس** — ده مش قيد قابل للتجاوز، ده تصميم.
+The tool decrypts **only files inside its own folder** — this is by design,
+not a limitation you can bypass.
 
 ---
 
-## المتطلبات
+## Requirements
 
 - Windows (x86/x64)
-- **.NET Framework 4.5+** (غالباً متسطّب أصلاً على Win10/11)
-- لو عندك `key.pcrypt` ومحتاج استخراج المفتاح تلقائياً: **MTA Server** لازم يكون متسطّب على الجهاز
+- **.NET Framework 4.5+** (already installed on Win10/11 in most cases)
+- For automatic key extraction from `key.pcrypt`: **MTA Server** must be installed
 
-مش محتاج صلاحيات admin. مش بيعمل أي اتصال شبكة.
-
----
-
-## الاستخدام السريع
-
-1. حط الأداة في فولدر فاضي.
-2. حط فيه ملفات الماب: `dff.pcrypt`, `txd.pcrypt`, `col.pcrypt` (أو أي `.pcrypt` عدا `key.pcrypt`).
-3. حط `key.pcrypt` جانبهم لو معاك.
-4. دوس دوبل كليك على **`PCrypt Decryptor.bat`** — أو شغّل `pcrypt.exe` مباشرة.
-
-الناتج بيطلع في فولدر `decrypted\` جوه فولدر الأداة، وبنفس هيكل الفولدرات
-اللي كانت عليه الملفات الأصلية.
+No admin privileges needed. No network connections.
 
 ---
 
-## إزاي بيجيب المفتاح (بالترتيب)
+## Quick Start
 
-الأداة بتجرّب المصادر دي بالترتيب، وأول مفتاح ينجح في فك ملف الاختبار بيتم استخدامه:
+1. Put the tool in an empty folder.
+2. Drop in the map files: `dff.pcrypt`, `txd.pcrypt`, `col.pcrypt`
+   (or any `.pcrypt` except `key.pcrypt`).
+3. Place `key.pcrypt` alongside them if you have it.
+4. Double-click **`PCrypt Decryptor.bat`** — or run `pcrypt.exe` directly.
 
-1. **`--key` argument** — لو كتبت المفتاح في سطر الأوامر.
-2. **`key.pcrypt` في فولدر الأداة** — بتشغّل MTA Server في الخلفية (headless)
-   مع resource مؤقت بيخدع `decodeString` عشان يطبع المفتاح في `run_log.txt`،
-   وتقراه الأداة. العملية كلها بتاخد 5–25 ثانية.
-3. **فحص ملفات فولدر الأداة** — بتفتش على نص شبه مفتاح في أي ملف
-   `.txt / .ini / .cfg / .json / .xml / .lua / .key ...` أو أي ملف اسمه فيه `key` / `pass` / `مفتاح`.
-4. **السؤال التفاعلي** — لو مفيش حاجة نجحت، بتسألك تكتب المفتاح (3 محاولات).
-
-لو المفتاح اتحفظ قبل كده من `key.pcrypt` معين (sha256 مطابق)، الأداة بتسترجعه من
-الكاش على طول بدون تشغيل MTA تاني: `%LOCALAPPDATA%\pcrypt-decrypt\key_cache.txt`.
+Output lands in `decrypted\` inside the tool's folder, preserving the
+original folder structure.
 
 ---
 
-## الأعلام (Flags)
+## How It Gets the Key (in order)
 
-| Flag | الوظيفة |
+The tool tries these sources in order, and uses the first key that
+successfully decrypts a probe file:
+
+1. **`--key` argument** — if you pass the key on the command line.
+2. **`key.pcrypt` in the tool's folder** — launches MTA Server headless in
+   the background with a temp resource that hooks `decodeString` and logs
+   the key to `run_log.txt`, which the tool reads. Takes 5–25 seconds.
+3. **Scan tool folder files** — searches for key-like strings in any
+   `.txt / .ini / .cfg / .json / .xml / .lua / .key ...` file, or any file
+   whose name contains `key` / `pass` / `مفتاح`.
+4. **Interactive prompt** — if nothing succeeds, asks you to type the key
+   (3 attempts).
+
+If a key was cached from a previous `key.pcrypt` (matching sha256), the tool
+retrieves it from cache instantly without re-running MTA:
+`%LOCALAPPDATA%\pcrypt-decrypt\key_cache.txt`.
+
+---
+
+## Flags
+
+| Flag | Purpose |
 |------|---------|
-| `-k, --key <string>` | المفتاح كنص — يتخطى كل الاكتشاف التلقائي |
-| `--ask` | يفرض السؤال التفاعلي حتى لو الأداة لقيت مفتاح تلقائي |
-| `-o, --out <dir>` | مجلد الناتج (لازم يكون جوه فولدر الأداة) |
+| `-k, --key <string>` | Key as a string — skips all auto-discovery |
+| `--ask` | Forces the interactive prompt even if a key was auto-found |
+| `-o, --out <dir>` | Output directory (must be inside the tool's folder) |
 
-كل الأعلام اختيارية. مفيش flag = وضع تلقائي كامل.
+All flags are optional. No flags = fully automatic mode.
 
-### أمثلة
+### Examples
 
 ```bat
-rem وضع تلقائي — يستخدم key.pcrypt أو أي مفتاح في الفولدر
+rem automatic — uses key.pcrypt or any key found in the folder
 pcrypt.exe
 
-rem تفرض كتابة المفتاح بإيدك
+rem force manual key entry
 pcrypt.exe --ask
 
-rem تدّي المفتاح مباشرة وتتخطى الاكتشاف
+rem provide key directly, skip discovery
 pcrypt.exe --key "MySecretKey12345"
 
-rem مجلد ناتج مخصص (جوه الأداة)
+rem custom output folder (inside the tool)
 pcrypt.exe -o "decrypted_v2"
